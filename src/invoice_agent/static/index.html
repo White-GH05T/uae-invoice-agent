@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UAE invoice agent</title>
+<meta name="description" content="Reads UAE supplier invoices, checks VAT, TRN, bank details and purchase orders, and hands problems to a person.">
+<link rel="stylesheet" href="/static/ghost-chat.min.css">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <h1>Invoice desk</h1>
+  <p id="mode"></p>
+  <label id="acting" hidden>Acting as <select id="reviewer"></select></label>
+  <button type="button" id="reset" class="plain" hidden>Start again</button>
+</header>
+<main>
+  <section class="queue" aria-labelledby="queue-title">
+    <h2 id="queue-title">Waiting for you</h2>
+    <form id="upload">
+      <input type="file" id="file" accept=".pdf,.xml,.txt,.png,.jpg,.jpeg,.webp">
+      <label for="file"><strong>Add an invoice</strong><span>PDF, e-invoice XML, text or picture. Drop it here or choose a file.</span></label>
+    </form>
+    <p id="notice" role="alert" hidden></p>
+    <div id="samples" hidden>
+      <h3>Or try one of these</h3>
+      <div id="sample-list"></div>
+    </div>
+    <ul id="list"></ul>
+  </section>
+  <article id="detail" aria-live="polite"></article>
+</main>
+<dialog id="signin">
+  <form method="dialog">
+    <h2>Sign in</h2>
+    <label>Your reviewer token <input type="password" id="token" autocomplete="off" required></label>
+    <button class="main">Continue</button>
+  </form>
+</dialog>
+<script src="/static/ghost-chat.min.js"></script>
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>
