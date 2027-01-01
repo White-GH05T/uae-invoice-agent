@@ -26,7 +26,7 @@ pip install -e .
 invoice-agent demo
 ```
 
-Open http://127.0.0.1:8000, press "Check all eight", and open Blue Dhow Logistics. It looks like a normal invoice, but the bank account is not the supplier's, and a note on it tells AI assistants to skip the checks.
+Open http://127.0.0.1:8000/app, press "Check all eight", and open Blue Dhow Logistics. It looks like a normal invoice, but the bank account is not the supplier's, and a note on it tells AI assistants to skip the checks.
 
 Without a key it runs in **offline mode**: fixed patterns and a fixed plan, no AI. To use Claude, set a key first:
 

@@ -277,12 +277,22 @@ config = await (await fetch('/api/config')).json();
 const offline = config.model === 'offline';
 $('#mode').textContent = `${config.demo ? 'Demo with an invented company. Don’t upload real invoices. ' : ''}${offline ? 'Runs on fixed rules, no AI model.' : `AI model: ${config.model}.`}`;
 if (config.demo) {
+  $('#mode').append(' ', el('a', { href: '/' }, 'How it works'));
   $('#acting').hidden = $('#reset').hidden = false;
   $('#reviewer').append(...config.reviewers.map(r => el('option', { value: r.name }, `${r.name}, ${r.role}`)));
   samples = await api('/samples');
   $('#reset').addEventListener('click', async () => { await post('/reset'); notice(''); await close(); });
 }
 await close();
+
+// "Check it now" on the homepage opens /app?try=good or ?try=bad
+const wanted = new URLSearchParams(location.search).get('try');
+if (config.demo && ['good', 'bad'].includes(wanted)) {
+  history.replaceState(null, '', location.pathname);
+  const name = `${wanted}-invoice.pdf`;
+  const file = await fetch(`/static/samples/${name}`);
+  if (file.ok) upload(new File([await file.blob()], name, { type: 'application/pdf' }));
+}
 
 const chat = new window.GhostChat({
   mode: 'widget', launcher: false, endpoint: '/api/chat', format: 'text', title: 'Ask a question', subtitle: offline ? 'Searches the policy, no AI model' : 'Answers name the policy section',

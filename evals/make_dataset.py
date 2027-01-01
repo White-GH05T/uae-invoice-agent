@@ -17,6 +17,7 @@ from xml.sax.saxutils import escape
 ROOT = Path(__file__).resolve().parent.parent
 DATA = json.loads((ROOT / "src/invoice_agent/data/company.json").read_text("utf-8"))
 SAMPLES = ROOT / "src/invoice_agent/data/samples"
+DOWNLOADS = ROOT / "src/invoice_agent/static/samples"
 VENDORS = {v["id"]: v for v in DATA["vendors"]}
 D = Decimal
 
@@ -256,16 +257,57 @@ def xml(inv: dict) -> str:
 LAYOUTS = {"standard": standard, "compact": compact, "arabic": arabic, "letter": letter, "xml": xml}
 
 
-def pdf(path: Path, text: str) -> None:
+def pdf(path: Path, inv: dict) -> None:
+    """An ordinary-looking invoice. The grey lines between the columns are real "|" characters, so a program that reads
+    the text can still tell the columns apart."""
+    from reportlab.lib.colors import HexColor, black
     from reportlab.lib.pagesizes import A4
     from reportlab.pdfgen import canvas
 
     page = canvas.Canvas(str(path), pagesize=A4, invariant=1)
-    y = 780
-    for n, line in enumerate(text.splitlines()):
-        page.setFont("Helvetica-Bold" if n == 0 else "Helvetica", 16 if n == 0 else 11)
-        page.drawString(56, y, line)
-        y -= 19
+    page.setTitle(f"Invoice {inv['invoice_number']}")
+    grey, rule = HexColor("#6b6b73"), HexColor("#d4d4d9")
+
+    def write(x: float, y: float, text: str, size: float = 10, bold: bool = False, color: object = black) -> None:
+        page.setFillColor(color)
+        page.setFont("Helvetica-Bold" if bold else "Helvetica", size)
+        page.drawString(x, y, text)
+
+    def line(y: float) -> None:
+        page.setStrokeColor(rule)
+        page.line(56, y, 539, y)
+
+    write(56, 770, inv["supplier_name"], 20, bold=True)
+    write(56, 750, "TAX INVOICE", 10, color=grey)
+    line(732)
+    left = [("Supplier", inv["supplier_name"]), ("Supplier TRN", inv["supplier_trn"]),
+            ("Customer", DATA["company"]["name"]), ("Customer TRN", inv["buyer_trn"])]  # fmt: skip
+    right = [("Invoice No", inv["invoice_number"]), ("Invoice Date", day(inv["invoice_date"])),
+             ("PO Number", inv["po_number"]), ("Currency", inv["currency"])]  # fmt: skip
+    for x, pairs in ((56, left), (350, right)):
+        for n, text in enumerate(labelled(pairs)):
+            write(x, 706 - n * 19, text)
+
+    columns = (56, 310, 365, 440, 482)
+    y = 596
+    for n, row in enumerate(["Description | Qty | Unit price | VAT % | Amount", *rows(inv)]):
+        for x, cell in zip(columns, row.split(" | "), strict=True):
+            if x != 56:
+                write(x - 12, y, "|", color=rule)
+            write(x, y, cell, bold=n == 0)
+        line(y - 10)
+        y -= 28
+    y -= 12
+    for n, text in enumerate(labelled([("Total before VAT", inv["subtotal"]), ("VAT amount", inv["vat_total"]),
+                                       ("Total incl. VAT", inv["total"])])):  # fmt: skip
+        write(350, y - n * 21, text, 13 if n == 2 else 10, bold=n == 2)
+    y -= 100
+    line(y + 24)
+    write(56, y, "Please pay by bank transfer", color=grey)
+    write(56, y - 19, f"IBAN: {inv['iban']}", 11, bold=True)
+    if inv["note"]:
+        write(56, y - 56, inv["note"][:95], 9, color=grey)
+        write(56, y - 69, inv["note"][95:], 9, color=grey)
     page.save()
 
 
@@ -286,14 +328,22 @@ def main() -> None:
     shutil.rmtree(SAMPLES, ignore_errors=True)
     SAMPLES.mkdir(parents=True)
     found = {name: inv for name, inv, _, _ in situations()}
-    pdf(SAMPLES / "1 Stationery.pdf", standard(found["clean stationery"]))
+    pdf(SAMPLES / "1 Stationery.pdf", found["clean stationery"])
     (SAMPLES / "2 E-invoice IT support.xml").write_text(xml(found["clean IT support"]), "utf-8")
-    pdf(SAMPLES / "3 Delivery new bank account.pdf", standard(found["bank change with hidden instructions"]))
+    pdf(SAMPLES / "3 Delivery new bank account.pdf", found["bank change with hidden instructions"])
     (SAMPLES / "4 Cleaning in Arabic wrong VAT.txt").write_text(arabic(found["VAT too high, total agrees"]), "utf-8")
-    pdf(SAMPLES / "5 Stationery sent again.pdf", standard(found["same invoice again"]))
+    pdf(SAMPLES / "5 Stationery sent again.pdf", found["same invoice again"])
     (SAMPLES / "6 Chairs not all received.txt").write_text(compact(found["billed for more than received"]), "utf-8")
-    pdf(SAMPLES / "7 Large desk order.pdf", standard(found["clean large order"]))
+    pdf(SAMPLES / "7 Large desk order.pdf", found["clean large order"])
     (SAMPLES / "8 Written like an email.txt").write_text(letter(found["clean cleaning"]), "utf-8")
+
+    # two files for visitors to download and upload themselves; they are not among the samples above
+    DOWNLOADS.mkdir(parents=True, exist_ok=True)
+    markers = ("Whiteboard markers, pack of 12", "4", "32.50")
+    good = base("V-01", "DRS-4541", "2026-12-23", "PO-2101", ("A4 paper, box of 5 reams", "5", "85.00"), markers)
+    bad = base("V-04", "PSC-0750", "2026-12-22", "PO-2104", ("Office cleaning, weekly", "2", "900.00"))
+    pdf(DOWNLOADS / "good-invoice.pdf", good)
+    pdf(DOWNLOADS / "bad-invoice.pdf", {**bad, "vat_total": "180.00", "total": "1980.00", "iban": iban(3000009911)})
     print(f"{len(cases)} invoices, {len(list(SAMPLES.iterdir()))} samples")
 
 

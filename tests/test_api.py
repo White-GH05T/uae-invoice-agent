@@ -46,6 +46,28 @@ def test_demo_visitors_do_not_see_each_other(demo):
     assert other.get("/api/invoices").json() == []
 
 
+def test_the_demo_explains_itself_and_real_use_goes_straight_to_work(demo, real):
+    assert "before you pay them" in demo.get("/").text
+    assert 'id="desk"' in demo.get("/app").text
+    assert 'id="desk"' in real.get("/").text
+
+
+def test_the_two_files_on_the_homepage(demo):
+    def upload(name):
+        pdf = demo.get(f"/static/samples/{name}").content
+        return demo.post("/api/invoices", files={"file": (name, pdf)}).json()
+
+    def problems(invoice):
+        return {c["code"] for c in invoice["checks"] if c["level"] != "pass"}
+
+    for name in demo.get("/api/samples").json():  # they also work after every other sample was checked
+        demo.post(f"/api/samples/{name}")
+    good, bad, again = upload("good-invoice.pdf"), upload("bad-invoice.pdf"), upload("good-invoice.pdf")
+    assert (good["route"], problems(good)) == ("ready", set())
+    assert (bad["route"], problems(bad)) == ("blocked", {"vat", "bank"})
+    assert (again["route"], problems(again)) == ("blocked", {"duplicate"})
+
+
 def test_real_use_needs_a_token(real):
     assert real.get("/api/invoices").status_code == 401
     assert send(real, "clean stationery").status_code == 401

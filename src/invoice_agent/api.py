@@ -209,7 +209,12 @@ def create_app(*, demo: bool | None = None, model: Model | None = None, store: S
 
     @app.get("/", include_in_schema=False)
     def home() -> FileResponse:
-        return FileResponse(STATIC / "index.html")
+        """Visitors to the demo start on a page that explains it. Staff go straight to work."""
+        return FileResponse(STATIC / ("home.html" if demo else "app.html"))
+
+    @app.get("/app", include_in_schema=False)
+    def review_screen() -> FileResponse:
+        return FileResponse(STATIC / "app.html")
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app

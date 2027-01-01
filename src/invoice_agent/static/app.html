@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UAE invoice agent</title>
+<title>Invoice desk demo</title>
 <meta name="description" content="Reads UAE supplier invoices, checks VAT, TRN, bank details and purchase orders, and hands problems to a person.">
 <link rel="icon" href="/static/favicon.svg">
 <link rel="preload" href="/static/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/ghost-chat.min.css">
+<link rel="stylesheet" href="/static/base.css">
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
 <header class="bar">
-  <h1>Invoice desk</h1>
+  <h1><a href="/">Invoice desk</a></h1>
   <p id="mode"></p>
   <button type="button" id="reset" class="quiet" hidden>Start again</button>
   <button type="button" id="ask" class="quiet">Ask</button>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice desk: check supplier invoices before you pay</title>
+<meta name="description" content="Give it a supplier invoice. It checks the VAT, tax numbers, bank account and purchase order, marks what is wrong, and you decide whether to pay. Made for companies in the UAE.">
+<meta property="og:title" content="Invoice desk: check supplier invoices before you pay">
+<meta property="og:description" content="It finds fake bank accounts, wrong VAT and duplicate invoices, and marks them on the document.">
+<link rel="icon" href="/static/favicon.svg">
+<link rel="preload" href="/static/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/base.css">
+<link rel="stylesheet" href="/static/home.css">
+</head>
+<body>
+<header class="top">
+  <a href="/" class="brand">Invoice desk</a>
+  <nav aria-label="Main"><a href="#how">How it works</a><a href="#uses">Uses</a><a href="#files">Sample files</a></nav>
+  <a href="/app" class="button small">Open the demo</a>
+</header>
+
+<main>
+<section class="hero stop" id="hero">
+  <div class="pitch">
+    <h1>Check supplier invoices before you pay them.</h1>
+    <p>When a supplier sends your company an invoice, someone has to make sure it’s right. Invoice desk does the checking: VAT, tax numbers, bank account and purchase order. It marks what’s wrong, and you decide.</p>
+    <p class="actions"><a href="/app" class="button">Open the demo</a> <a href="#files" class="button light">Get sample files</a></p>
+  </div>
+  <figure>
+    <div class="switch" role="group" aria-label="Example invoice">
+      <button type="button" data-show="bad" aria-pressed="true">Bad invoice</button>
+      <button type="button" data-show="good" aria-pressed="false">Good invoice</button>
+    </div>
+    <div class="paper" id="bad">
+      <p class="says">Don’t pay this</p>
+      <h2>Palm Shade Cleaning LLC</h2>
+      <table><tbody><tr><td>Office cleaning, 2 weeks</td><td class="end num">1,800.00</td></tr></tbody></table>
+      <dl class="sums"><dt>VAT</dt><dd class="num"><mark class="stop">180.00</mark></dd><dt class="total">Total</dt><dd class="num total">AED 1,980.00</dd></dl>
+      <dl class="pay"><dt>Pay to</dt><dd class="num"><mark class="stop">AE•• 9990 •••• 9911</mark></dd></dl>
+      <ul class="notes"><li>VAT at 5% should be 90.00, not 180.00.</li><li>This isn’t the supplier’s bank account. It may be a fraudster’s.</li></ul>
+    </div>
+    <div class="paper" id="good" hidden>
+      <p class="says">Ready to approve</p>
+      <h2>Desert Rose Stationery LLC</h2>
+      <table><tbody><tr><td>Paper and markers</td><td class="end num">555.00</td></tr></tbody></table>
+      <dl class="sums"><dt>VAT</dt><dd class="num">27.75</dd><dt class="total">Total</dt><dd class="num total">AED 582.75</dd></dl>
+      <dl class="pay"><dt>Pay to</dt><dd class="num">AE•• 9990 •••• 1111</dd></dl>
+      <ul class="notes"><li>VAT is 5%, and the numbers add up.</li><li>Known supplier, known bank account, and the goods were received.</li></ul>
+    </div>
+  </figure>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><h3>You add an invoice</h3><p>A PDF, a picture, plain text or an XML <span class="keep">e-invoice</span>, in English or Arabic.</p></li>
+    <li><h3>It reads and checks it</h3><p>It pulls out the numbers and runs 12 checks against your suppliers, purchase orders and earlier invoices. If something is wrong, it looks up why and what your company’s policy says.</p></li>
+    <li><h3>You decide</h3><p>You see a clear answer, the problem marked on the invoice, and what to do next. Then you approve or reject. It can’t pay or approve anything by itself.</p></li>
+  </ol>
+  <p class="aside"><strong>Where is the AI?</strong> In the full version, an AI model reads messy invoices and explains problems. Plain code does the checking, so the AI can’t talk its way past a wrong number. This public demo runs without the AI model, so it reads clearly labelled invoices only, and no pictures.</p>
+</section>
+
+<section id="uses">
+  <h2>What it’s for</h2>
+  <dl class="uses">
+    <div><dt>Stop a fake bank account</dt><dd>A fraudster sends a real-looking invoice with their own account number. It compares the IBAN with the one you have on record.</dd></div>
+    <div><dt>Never pay twice</dt><dd>The same invoice arrives again a month later. It remembers every invoice and stops the second one.</dd></div>
+    <div><dt>Catch VAT mistakes</dt><dd>The VAT isn’t 5%, the total doesn’t add up, or a TRN is wrong. You find out before you pay, not when you file your VAT return.</dd></div>
+    <div><dt>Pay only for what arrived</dt><dd>You ordered 45 chairs, 30 came, and the invoice says 40. It compares the order, the delivery and the bill.</dd></div>
+    <div><dt>Keep control of approvals</dt><dd>A clerk can approve small amounts, a manager larger ones, and very large ones need two managers. Every decision is saved with a name.</dd></div>
+  </dl>
+  <p class="aside"><strong>Who uses it?</strong> The people who handle supplier bills: accountants, finance teams and business owners in the UAE.</p>
+</section>
+
+<section id="files">
+  <h2>Try it with these two files</h2>
+  <p class="lead">Download a file and add it in the demo, or press “Check it now” to skip that.</p>
+  <div class="files">
+    <article class="good">
+      <h3>Good invoice</h3>
+      <p>Stationery for AED 582.75. Everything is correct.</p>
+      <p><strong>You should see:</strong> Ready to approve. Upload it a second time, and it will be stopped as a duplicate.</p>
+      <p class="actions"><a class="button" href="/static/samples/good-invoice.pdf" download>Download PDF</a> <a class="button light" href="/app?try=good">Check it now</a></p>
+    </article>
+    <article class="stop">
+      <h3>Bad invoice</h3>
+      <p>Office cleaning for AED 1,980.00. It looks normal, but two things are wrong.</p>
+      <p><strong>You should see:</strong> Don’t pay this, with the VAT and the bank account marked.</p>
+      <p class="actions"><a class="button" href="/static/samples/bad-invoice.pdf" download>Download PDF</a> <a class="button light" href="/app?try=bad">Check it now</a></p>
+    </article>
+  </div>
+</section>
+
+<section id="questions">
+  <h2>Good to know</h2>
+  <details open><summary>What happens if I upload my own invoice?</summary><p>It won’t pass. The demo belongs to an invented company with six invented suppliers, so it doesn’t know yours. Please don’t upload real invoices here; use the sample files. In real use, a company loads its own suppliers and orders first.</p></details>
+  <details><summary>Does it keep the files I upload?</summary><p>Not on a disk. They stay in the server’s memory for a while, other visitors can’t see them, and a restart clears them. “Start again” clears them at once.</p></details>
+  <details><summary>Does it pay the supplier?</summary><p>No. It only helps you decide. Payment happens in your bank or accounting system, as it does today.</p></details>
+  <details><summary>What are Aisha, Omar and Priya for?</summary><p>They’re the invented staff. Pick one at the top of the demo to see what a clerk or a manager is allowed to do. Aisha can’t approve AED 77,175. Omar and Priya can, but only together.</p></details>
+  <details><summary>Is it a real product?</summary><p>It’s a working example that I built, with the code open for anyone to read and use. It isn’t a service you can sign up for, and it isn’t tax advice.</p></details>
+</section>
+</main>
+
+<footer>
+  <a href="/app" class="button">Open the demo</a>
+  <p>Built by <a href="https://www.abdrahman.in">Abdul Rahman M</a>. <a href="https://github.com/White-GH05T/uae-invoice-agent">See the code on GitHub</a>.</p>
+</footer>
+<script type="module" src="/static/home.js"></script>
+</body>
+</html>
