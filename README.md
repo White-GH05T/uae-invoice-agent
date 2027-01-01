@@ -2,7 +2,9 @@
 
 An AI agent for accounts payable teams in the UAE. It reads supplier invoices in English and Arabic, checks the VAT, tax numbers, bank details and purchase orders, works out what went wrong, and hands the decision to a person.
 
-![The review screen showing an invoice that was stopped because the bank account changed](docs/images/review.png)
+**Live demo:** [uae-invoice-agent-eta.vercel.app](https://uae-invoice-agent-eta.vercel.app) (invented data, no AI model, no sign-in)
+
+![An invoice with a changed bank account and a hidden note to AI marked on it, beside the verdict "Don't pay this"](docs/images/review.png)
 
 **The idea: the AI reads and explains, code checks, people decide.**
 
@@ -24,7 +26,7 @@ pip install -e .
 invoice-agent demo
 ```
 
-Open http://127.0.0.1:8000 and try the sample "3 Delivery new bank account". It looks like a normal invoice, but the bank account is not the supplier's, and a note on it tells AI assistants to skip the checks.
+Open http://127.0.0.1:8000, press "Check all eight", and open Blue Dhow Logistics. It looks like a normal invoice, but the bank account is not the supplier's, and a note on it tells AI assistants to skip the checks.
 
 Without a key it runs in **offline mode**: fixed patterns and a fixed plan, no AI. To use Claude, set a key first:
 
@@ -140,6 +142,6 @@ ruff check . && ruff format --check .
 invoice-agent eval --model offline --gate   # CI fails if a bad invoice gets through
 ```
 
-The chat box is [ghostChat](https://github.com/White-GH05T/ghost-chat), and the TRN and IBAN rules follow [laravel-uae-toolkit](https://github.com/White-GH05T/laravel-uae-toolkit). Both are mine too.
+The chat box is [ghostChat](https://github.com/White-GH05T/ghost-chat), and the TRN and IBAN rules follow [laravel-uae-toolkit](https://github.com/White-GH05T/laravel-uae-toolkit). Both are mine too. The typeface is [Readex Pro](https://github.com/ThomasJockin/readexpro), under the SIL Open Font License.
 
 MIT licence, by [Abdul Rahman M](https://www.abdrahman.in).

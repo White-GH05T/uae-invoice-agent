@@ -5,37 +5,39 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>UAE invoice agent</title>
 <meta name="description" content="Reads UAE supplier invoices, checks VAT, TRN, bank details and purchase orders, and hands problems to a person.">
+<link rel="icon" href="/static/favicon.svg">
+<link rel="preload" href="/static/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/ghost-chat.min.css">
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
-<header class="top">
+<header class="bar">
   <h1>Invoice desk</h1>
   <p id="mode"></p>
-  <label id="acting" hidden>Acting as <select id="reviewer"></select></label>
-  <button type="button" id="reset" class="plain" hidden>Start again</button>
+  <button type="button" id="reset" class="quiet" hidden>Start again</button>
+  <button type="button" id="ask" class="quiet">Ask</button>
+  <label id="acting" hidden><span class="sr">Acting as</span><select id="reviewer"></select></label>
 </header>
-<main>
-  <section class="queue" aria-labelledby="queue-title">
-    <h2 id="queue-title">Waiting for you</h2>
-    <form id="upload">
-      <input type="file" id="file" accept=".pdf,.xml,.txt,.png,.jpg,.jpeg,.webp">
-      <label for="file"><strong>Add an invoice</strong><span>PDF, e-invoice XML, text or picture. Drop it here or choose a file.</span></label>
-    </form>
-    <p id="notice" role="alert" hidden></p>
-    <div id="samples" hidden>
-      <h3>Or try one of these</h3>
-      <div id="sample-list"></div>
+<main id="desk" data-open="no">
+  <nav class="inbox" aria-label="Invoices">
+    <div class="inbox-head">
+      <h2 id="count">Inbox</h2>
+      <input type="file" id="file" class="sr" accept=".pdf,.xml,.txt,.png,.jpg,.jpeg,.webp">
+      <label for="file" class="button small">Add invoice</label>
     </div>
+    <p id="notice" role="alert" hidden></p>
     <ul id="list"></ul>
-  </section>
-  <article id="detail" aria-live="polite"></article>
+  </nav>
+  <section id="start" class="start" hidden></section>
+  <section id="document" class="document" aria-label="Invoice" hidden></section>
+  <aside id="decision" class="decision" aria-live="polite" aria-label="Decision" hidden></aside>
 </main>
+<div id="drop" hidden>Drop the invoice to check it</div>
 <dialog id="signin">
   <form method="dialog">
     <h2>Sign in</h2>
     <label>Your reviewer token <input type="password" id="token" autocomplete="off" required></label>
-    <button class="main">Continue</button>
+    <button class="button">Continue</button>
   </form>
 </dialog>
 <script src="/static/ghost-chat.min.js"></script>
