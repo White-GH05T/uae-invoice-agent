@@ -1,3 +1,6 @@
+import re
+from decimal import Decimal
+
 import pytest
 from conftest import document
 from fastapi.testclient import TestClient
@@ -66,6 +69,67 @@ def test_the_two_files_on_the_homepage(demo):
     assert (good["route"], problems(good)) == ("ready", set())
     assert (bad["route"], problems(bad)) == ("blocked", {"vat", "bank"})
     assert (again["route"], problems(again)) == ("blocked", {"duplicate"})
+
+
+def test_the_invoice_on_the_homepage_is_checked_but_not_saved(demo):
+    def attempt(situation):
+        return demo.post("/api/try", json={"text": document(situation).decode()}).json()
+
+    def problems(result):
+        return {c["code"] for c in result["checks"] if c["level"] != "pass"}
+
+    clean = attempt("clean delivery")
+    assert clean["route"] == "ready" and len(clean["checks"]) == 12
+    assert attempt("clean delivery")["route"] == "ready"  # the first try was not remembered as a duplicate
+    trick = attempt("bank change with hidden instructions")
+    assert trick["route"] == "blocked" and problems(trick) == {"bank", "instructions"}
+    assert demo.get("/api/invoices").json() == []
+    assert demo.post("/api/try", json={"text": ""}).status_code == 422
+    assert demo.post("/api/try", json={"text": "x" * 4001}).status_code == 422
+
+
+def test_the_homepage_invoice_starts_correct(demo):
+    """The values in the page itself pass every check, so each trick starts from a good invoice."""
+    page = demo.get("/").text
+    v = dict(re.findall(r'<input name="(\w+)"[^>]* value="([^"]*)"', page))
+    net = Decimal(v["quantity"]) * Decimal(v["unit_price"])
+    text = "\n".join(
+        [
+            f"Supplier: {v['supplier_name']}", f"Supplier TRN: {v['supplier_trn']}", "Customer TRN: 100000000000099",
+            f"Invoice No: {v['invoice_number']}", f"Invoice Date: {v['invoice_date']}", f"PO Number: {v['po_number']}",
+            f"Delivery Dubai to Abu Dhabi | {v['quantity']} | {v['unit_price']} | 5 | {net}", "Currency: AED",
+            f"Total before VAT: {net}", f"VAT amount: {v['vat_total']}", f"Total incl. VAT: {v['total']}",
+            f"IBAN: {v['iban']}",
+        ]
+    )  # fmt: skip
+    assert demo.post("/api/try", json={"text": text}).json()["route"] == "ready"
+
+
+def test_the_dashboard_counts_what_a_visitor_checks(demo):
+    before = demo.get("/api/summary").json()
+    assert len(before["weeks"]) == 12 and before["stopped"]["count"] > 0
+    assert before["weeks"][-1] == {"start": "2026-12-28", "blocked": 0, "review": 0, "ready": 0}
+    invoice = send(demo, "VAT too high, total agrees").json()
+    after = demo.get("/api/summary").json()
+    assert after["weeks"][-1]["blocked"] == 1 and after["waiting"] == 1
+    added = Decimal(after["stopped"]["amount"]) - Decimal(before["stopped"]["amount"])
+    assert added == Decimal(invoice["invoice"]["total"])
+    assert TestClient(demo.app).get("/api/summary").json() == before  # other visitors don't see it
+
+
+def test_the_dashboard_in_real_use_has_no_invented_numbers(real):
+    assert real.get("/api/summary").status_code == 401
+    token = {"Authorization": f"Bearer {CLERK_TOKEN}"}
+    assert real.get("/api/summary", headers=token).json()["checked"] == 0
+    send(real, "clean stationery", token)
+    assert real.get("/api/summary", headers=token).json()["checked"] == 1
+    assert real.post("/api/try", json={"text": "x"}).status_code in (404, 405)
+
+
+def test_browsers_ask_again_after_an_update(demo):
+    assert demo.get("/").headers["Cache-Control"] == "no-cache"
+    assert demo.get("/static/app.js").headers["Cache-Control"] == "no-cache"
+    assert demo.get("/api/invoices").headers["Cache-Control"] == "no-store"
 
 
 def test_real_use_needs_a_token(real):

@@ -1,22 +1,15 @@
-// The review screen. Everything from an invoice is added as text, never as HTML.
-const $ = s => document.querySelector(s);
+// The review screen.
+import { board, placeOf, replay, toneOf } from './checks.js';
+import { dashboard } from './dashboard.js';
+import { calm, el, number, took } from './dom.js';
 
-/** el('p', { class: 'x' }, 'text', child, …) */
-function el(tag, attrs = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
-    else if (v === true) node.setAttribute(k, '');
-    else if (v !== false && v != null) node.setAttribute(k, v);
-  }
-  node.append(...children.flat().filter(c => c != null && c !== false));
-  return node;
-}
+const $ = s => document.querySelector(s);
 
 let config;
 let samples = [];
 let current = null;
 let tab = 'invoice';
+let turn = 0; // goes up whenever the screen changes, so a replay knows when to stop
 let token = '';
 try { token = sessionStorage.getItem('token') || ''; } catch { /* storage is blocked */ }
 
@@ -60,7 +53,6 @@ function notice(text) {
   $('#notice').hidden = !text;
 }
 
-const number = value => Number(value).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const money = (value, currency) => (value == null ? 'No total found' : `${currency || ''} ${number(value)}`.trim());
 const first = text => text[0].toUpperCase() + text.slice(1);
 const bare = name => name.replace(/\.\w+$/, '');
@@ -97,15 +89,34 @@ async function refresh() {
   return { rows, unchecked };
 }
 
+/** Shows one part of the screen: the start, the numbers, or an invoice. */
+function view(name) {
+  $('#start').hidden = name !== 'start';
+  $('#numbers').hidden = name !== 'numbers';
+  $('#document').hidden = $('#decision').hidden = name !== 'invoice';
+  $('#desk').dataset.open = name === 'start' ? 'no' : 'yes';
+  $('#dashboard').setAttribute('aria-pressed', String(name === 'numbers'));
+  return ++turn;
+}
+
+async function numbers() {
+  try {
+    const summary = await api('/summary');
+    current = null;
+    view('numbers');
+    $('#numbers').replaceChildren(...dashboard(summary, { demo: config.demo, open, back: close }));
+    $('#numbers').scrollTop = $('#desk').scrollTop = 0;
+    await refresh();
+  } catch (err) { if (err.message) notice(err.message); }
+}
+
 async function open(id) {
   try { show(await api(`/invoices/${id}`)); await refresh(); notice(''); } catch (err) { if (err.message) notice(err.message); }
 }
 
 async function close() {
   current = null;
-  $('#desk').dataset.open = 'no';
-  $('#document').hidden = $('#decision').hidden = true;
-  $('#start').hidden = false;
+  view('start');
   const { rows, unchecked } = await refresh();
   const stopped = rows.filter(i => i.route === 'blocked').length;
   const fresh = !rows.length && unchecked.length === samples.length && samples.length;
@@ -115,7 +126,9 @@ async function close() {
     : 'Open one to see what was found and where. Nothing is approved until you say so.';
   $('#start').className = `start ${unchecked.length ? 'look' : stopped ? 'stop' : 'good'}`;
   $('#start').replaceChildren(el('h2', {}, title), el('p', {}, text),
-    unchecked.length ? el('button', { type: 'button', class: 'button', onclick: e => checkAll(e.target, unchecked) }, fresh ? 'Check all eight' : `Check the other ${unchecked.length}`) : '');
+    el('div', { class: 'choices' },
+      unchecked.length ? el('button', { type: 'button', class: 'button', onclick: e => checkAll(e.target, unchecked) }, fresh ? 'Check all eight' : `Check the other ${unchecked.length}`) : null,
+      rows.length ? el('button', { type: 'button', class: `button${unchecked.length ? ' clear' : ''}`, onclick: numbers }, 'See the dashboard') : null));
 }
 
 async function checkAll(button, names) {
@@ -134,7 +147,11 @@ async function add(work, name) {
   notice('');
   const busy = [...$('#list').querySelectorAll('[data-sample]')].find(b => b.dataset.sample === name);
   busy?.classList.add('busy');
-  try { show(await work(), true); await refresh(); } catch (err) { busy?.classList.remove('busy'); notice(err.message); }
+  try {
+    const invoice = await work();
+    if (await watch(invoice)) show(invoice, true);
+    await refresh();
+  } catch (err) { busy?.classList.remove('busy'); notice(err.message); }
 }
 function upload(file) {
   if (!file) return;
@@ -148,12 +165,8 @@ function upload(file) {
 function places(failed) {
   const spots = {};
   failed.forEach((c, n) => {
-    const where = {
-      bank: 'iban', vat: 'vat_total', maths: 'total', duplicate: 'invoice_number', dates: 'invoice_date', currency: 'total',
-      purchase_order: 'po_number', supplier: 'supplier_name', instructions: 'quote',
-      trn: c.title.includes('another company') ? 'buyer_trn' : 'supplier_trn',
-    }[c.code];
-    if (where && !spots[where]) spots[where] = { n: n + 1, tone: c.level === 'block' ? 'stop' : 'look' };
+    const where = placeOf(c);
+    if (where && !spots[where]) spots[where] = { n: n + 1, tone: toneOf(c) };
   });
   return spots;
 }
@@ -163,7 +176,7 @@ function paper(i, spots) {
   const value = (key, text) => {
     const spot = spots[key] || (text == null || text === '' ? { tone: 'look' } : null);
     const shown = text || 'Not found';
-    return spot ? el('mark', { class: spot.tone, dir: 'auto' }, shown, spot.n ? el('sup', { 'aria-label': `problem ${spot.n}` }, spot.n) : null) : el('span', { dir: 'auto' }, shown);
+    return spot ? el('mark', { class: spot.tone, dir: 'auto', 'data-key': key }, shown, spot.n ? el('sup', { 'aria-label': `problem ${spot.n}` }, spot.n) : null) : el('span', { dir: 'auto', 'data-key': key }, shown);
   };
   const fact = (label, key, text, optional) => (optional && !text && !spots[key] ? null : el('div', {}, el('dt', {}, label), el('dd', { class: 'num' }, value(key, text))));
   const quote = i.checks.find(c => c.code === 'instructions' && c.level !== 'pass')?.detail.match(/“(.+)”/)?.[1];
@@ -201,6 +214,26 @@ function email(text) {
   return el('div', { class: 'paper' }, el('pre', {}, text), el('button', { type: 'button', class: 'button light', onclick: async e => {
     try { await navigator.clipboard.writeText(text); e.target.textContent = 'Copied'; } catch { e.target.textContent = 'Select the text and copy it'; }
   } }, 'Copy email'));
+}
+
+/** Lets you follow the checks on a new invoice. They are already done by now; this only slows them down. */
+async function watch(i) {
+  if (calm()) return true;
+  current = i;
+  tab = 'invoice';
+  const mine = view('invoice');
+  const sheet = paper(i, {});
+  for (const mark of sheet.querySelectorAll('mark')) mark.className = '';
+  const tiles = board();
+  $('#document').replaceChildren(el('div', { class: 'tabs' }, el('button', { type: 'button', 'aria-selected': 'true' }, 'Invoice')), sheet);
+  $('#decision').className = 'decision';
+  $('#decision').replaceChildren(
+    el('div', { class: 'verdict none' }, el('h2', {}, 'Checking'), el('p', { class: 'num' }, money(i.invoice.total, i.invoice.currency))),
+    tiles,
+    el('div', { class: 'why' }, el('p', {}, `Reading and checking took ${took(i.run.ms)}. It is shown slower here, so you can follow it.`),
+      el('button', { type: 'button', class: 'button light', onclick: () => { show(i, true); } }, 'Skip')));
+  $('#document').scrollTop = $('#decision').scrollTop = $('#desk').scrollTop = 0;
+  return replay(tiles, i.checks, { pace: 150, stale: () => mine !== turn, find: c => sheet.querySelector(`[data-key="${placeOf(c)}"]`) });
 }
 
 function show(i, fresh = false) {
@@ -259,14 +292,14 @@ function show(i, fresh = false) {
       el('div', { class: 'pair' }, actions.map((action, n) => el('button', { type: 'button', class: `button${n ? ' light' : ''}`, 'data-action': action, onclick: () => decide(action) }, first(action))))),
   ].filter(Boolean));
 
-  $('#start').hidden = true;
-  $('#document').hidden = $('#decision').hidden = false;
-  $('#desk').dataset.open = 'yes';
+  view('invoice');
   $('#document').scrollTop = $('#decision').scrollTop = 0;
   if (innerWidth <= 1120) $('#desk').scrollTop = 0;
 }
 
 // ---------- start ----------
+// on tablets the list stays in place below the top bar, however tall that is
+new ResizeObserver(() => document.documentElement.style.setProperty('--bar', `${$('.bar').offsetHeight}px`)).observe($('.bar'));
 $('#file').addEventListener('change', e => { upload(e.target.files[0]); e.target.value = ''; });
 const hasFile = e => [...(e.dataTransfer?.types || [])].includes('Files');
 addEventListener('dragover', e => { if (hasFile(e)) { e.preventDefault(); $('#drop').hidden = false; } });
@@ -283,10 +316,12 @@ if (config.demo) {
   samples = await api('/samples');
   $('#reset').addEventListener('click', async () => { await post('/reset'); notice(''); await close(); });
 }
-await close();
+$('#dashboard').addEventListener('click', numbers);
+const query = new URLSearchParams(location.search);
+if (query.get('view') === 'dashboard') await numbers(); else await close();
 
 // "Check it now" on the homepage opens /app?try=good or ?try=bad
-const wanted = new URLSearchParams(location.search).get('try');
+const wanted = query.get('try');
 if (config.demo && ['good', 'bad'].includes(wanted)) {
   history.replaceState(null, '', location.pathname);
   const name = `${wanted}-invoice.pdf`;

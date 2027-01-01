@@ -15,12 +15,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import __version__, chat
-from .agent import submit
+from .agent import process, submit
 from .approvals import NotAllowed, Reviewer, approve, reject
 from .auth import find_reviewer, parse_reviewers
-from .llm import Model, make_model
+from .llm import Model, OfflineModel, make_model
 from .readers import MAX_BYTES, UnreadableDocument
 from .store import Store, company_data
+from .summary import earlier_rows, rows_from, summarise
 
 MAX_VISITORS = 100
 MAX_DEMO_INVOICES = 100
@@ -46,6 +47,11 @@ class DemoStores:
             self._stores.move_to_end(visitor)
             return self._stores[visitor]
 
+    def peek(self, visitor: str) -> Store | None:
+        """Without making a new one, so reading the homepage never pushes out somebody who is working."""
+        with self._lock:
+            return self._stores.get(visitor)
+
     def reset(self, visitor: str) -> None:
         with self._lock:
             self._stores.pop(visitor, None)
@@ -53,6 +59,10 @@ class DemoStores:
 
 class Decision(BaseModel):
     note: str = Field("", max_length=1000)
+
+
+class Attempt(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
 
 
 class ChatMessage(BaseModel):
@@ -73,7 +83,11 @@ def create_app(*, demo: bool | None = None, model: Model | None = None, store: S
     the_model = model or make_model()
     demo_stores = DemoStores()
     demo_people = {r["name"]: Reviewer(**r) for r in company_data()["reviewers"]}
-    if not demo and store is None:
+    if demo:
+        earlier = earlier_rows()
+        practice = Store()  # for the invoice on the homepage; nothing is ever saved in it
+        practice.seed()
+    elif store is None:
         store = Store(os.environ.get("DATABASE", "invoices.db"))
         store.seed()
 
@@ -87,6 +101,9 @@ def create_app(*, demo: bool | None = None, model: Model | None = None, store: S
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
+        # without this, browsers may keep old pages and styles for days after an update
+        kind = "no-store" if request.url.path.startswith("/api/") else "no-cache"
+        response.headers.setdefault("Cache-Control", kind)
         if not request.url.path.startswith(("/docs", "/redoc")):
             response.headers["Content-Security-Policy"] = (
                 "default-src 'self'; img-src 'self' data: blob:; frame-ancestors 'self'; base-uri 'none'"
@@ -184,6 +201,14 @@ def create_app(*, demo: bool | None = None, model: Model | None = None, store: S
             raise HTTPException(409, str(err)) from err
         return load(db, invoice_id)
 
+    @app.get("/api/summary")
+    def summary(request: Request, who: Who) -> dict[str, Any]:
+        """The dashboard. The demo adds invented weeks to what the visitor checked."""
+        if not demo:
+            return summarise(rows_from(store), store.today())
+        own = demo_stores.peek(request.cookies.get("visitor", ""))
+        return summarise(earlier + (rows_from(own) if own else []), practice.today())
+
     @app.post("/api/chat")
     def ask(body: ChatRequest, db: StoreDep, who: Who) -> StreamingResponse:
         if body.messages[-1].role != "user":
@@ -192,6 +217,16 @@ def create_app(*, demo: bool | None = None, model: Model | None = None, store: S
         return StreamingResponse(words, media_type="text/plain; charset=utf-8")
 
     if demo:
+
+        @app.post("/api/try")
+        def attempt(body: Attempt) -> dict[str, Any]:
+            """Checks the invoice that visitors edit on the homepage. Nothing is saved, and no AI model is used."""
+            result = process(practice, OfflineModel(), "invoice.txt", body.text.encode())
+            return {
+                "route": result.route,
+                "checks": [c.model_dump(include={"code", "level", "title", "detail"}) for c in result.checks],
+                "ms": result.run["ms"],
+            }
 
         @app.get("/api/samples")
         def samples() -> list[str]:

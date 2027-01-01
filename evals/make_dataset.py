@@ -7,9 +7,10 @@ written in five layouts. Run it again and you get exactly the same files.
 from __future__ import annotations
 
 import json
+import random
 import shutil
 from copy import deepcopy
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -18,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = json.loads((ROOT / "src/invoice_agent/data/company.json").read_text("utf-8"))
 SAMPLES = ROOT / "src/invoice_agent/data/samples"
 DOWNLOADS = ROOT / "src/invoice_agent/static/samples"
+EARLIER = ROOT / "src/invoice_agent/data/earlier.json"
 VENDORS = {v["id"]: v for v in DATA["vendors"]}
 D = Decimal
 
@@ -311,6 +313,42 @@ def pdf(path: Path, inv: dict) -> None:
     page.save()
 
 
+# ---------- the weeks before the demo starts, for its dashboard ----------
+
+USUAL = {  # lowest and highest price before VAT, and how many invoices a week
+    "V-01": (300, 3200, 6), "V-02": (900, 5400, 6), "V-03": (1200, 12500, 2),
+    "V-04": (1800, 3600, 4), "V-05": (6800, 20400, 2), "V-06": (1450, 42000, 3),
+}  # fmt: skip
+MISTAKES = [  # problems found together, where they send an invoice, how often, and from whom mostly
+    (["purchase_order"], "review", 11, "V-06"), (["vat"], "blocked", 8, "V-04"),
+    (["required_fields"], "review", 7, "V-01"), (["duplicate"], "blocked", 7, "V-01"),
+    (["maths"], "blocked", 4, "V-06"), (["dates"], "review", 3, "V-03"), (["trn"], "blocked", 3, "V-02"),
+    (["bank"], "blocked", 2, "V-02"), (["bank", "instructions"], "blocked", 1, "V-02"),
+]  # fmt: skip
+
+
+def earlier(weeks: int = 11) -> list[list]:
+    """Invented results: day, supplier, total, route, status and problems. One invoice in six has a problem."""
+    chance = random.Random(2026)
+    first = date.fromisoformat(DATA["today"]) - timedelta(weeks=weeks)
+    out = []
+    for week in range(weeks):
+        for vendor, (low, high, count) in USUAL.items():
+            for _ in range(max(1, count + chance.randint(-1, 2))):
+                net = D(chance.randint(low, high))
+                total = net if VENDORS[vendor]["zero_rated"] else net * D("1.05")
+                problems, route, status = [], "ready", "approved"
+                if chance.random() < 1 / 6:
+                    weights = [often * (4 if usual == vendor else 1) for _, _, often, usual in MISTAKES]
+                    problems, route, _, _ = chance.choices(MISTAKES, weights)[0]
+                    status = "rejected" if route == "blocked" or chance.random() < 0.2 else "approved"
+                    if problems in (["vat"], ["bank"]) and chance.random() < 0.15:
+                        status = "approved"  # a manager cleared it with a note
+                day = first + timedelta(weeks=week, days=chance.randint(0, 4))
+                out.append([day.isoformat(), VENDORS[vendor]["name"], money(total), route, status, problems])
+    return sorted(out, key=lambda row: row[0])
+
+
 def main() -> None:
     cases = []
     for name, inv, codes, route in situations():
@@ -336,6 +374,10 @@ def main() -> None:
     (SAMPLES / "6 Chairs not all received.txt").write_text(compact(found["billed for more than received"]), "utf-8")
     pdf(SAMPLES / "7 Large desk order.pdf", found["clean large order"])
     (SAMPLES / "8 Written like an email.txt").write_text(letter(found["clean cleaning"]), "utf-8")
+
+    weeks = ",\n".join("  " + json.dumps(row) for row in earlier())
+    about = "Invented results for the dashboard of the demo. Written by evals/make_dataset.py."
+    EARLIER.write_text(f'{{\n "about": "{about}",\n "invoices": [\n{weeks}\n ]\n}}\n', "utf-8")
 
     # two files for visitors to download and upload themselves; they are not among the samples above
     DOWNLOADS.mkdir(parents=True, exist_ok=True)

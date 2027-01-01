@@ -37,6 +37,12 @@ invoice-agent demo                  # uses claude-sonnet-5-6
 
 Or check one file from the command line: `invoice-agent check invoice.pdf`
 
+Three things to look at:
+
+- **Try to fool it.** The homepage at http://127.0.0.1:8000 has an invoice you can change: swap the bank account, double the VAT, or hide a note to the AI. It runs the same 12 checks and saves nothing.
+- **Watch it work.** When you add an invoice, the checks are shown one at a time and mark what they find. They are already done by then; the page only slows them down.
+- **Dashboard.** Money stopped, the most common mistakes, and the suppliers who make them, for the last twelve weeks. In the demo, the earlier weeks are invented.
+
 ## How it works
 
 ```mermaid

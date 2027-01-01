@@ -6,48 +6,70 @@
 <title>Invoice desk: check supplier invoices before you pay</title>
 <meta name="description" content="Give it a supplier invoice. It checks the VAT, tax numbers, bank account and purchase order, marks what is wrong, and you decide whether to pay. Made for companies in the UAE.">
 <meta property="og:title" content="Invoice desk: check supplier invoices before you pay">
-<meta property="og:description" content="It finds fake bank accounts, wrong VAT and duplicate invoices, and marks them on the document.">
+<meta property="og:description" content="Change a real-looking invoice and try to get it past the checks: fake bank accounts, wrong VAT, duplicates and hidden notes to AI.">
 <link rel="icon" href="/static/favicon.svg">
 <link rel="preload" href="/static/fonts/readex-pro-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/base.css">
-<link rel="stylesheet" href="/static/home.css">
+<link rel="stylesheet" href="/static/base.css?v=2">
+<link rel="stylesheet" href="/static/home.css?v=2">
 </head>
 <body>
 <header class="top">
   <a href="/" class="brand">Invoice desk</a>
-  <nav aria-label="Main"><a href="#how">How it works</a><a href="#uses">Uses</a><a href="#files">Sample files</a><a href="#website">Your website</a></nav>
+  <nav aria-label="Main"><a href="#how">How it works</a><a href="#uses">Uses</a><a href="#numbers">Dashboard</a><a href="#files">Sample files</a><a href="#website">Your website</a></nav>
   <a href="/app" class="button small">Open the demo</a>
 </header>
 
 <main>
-<section class="hero stop" id="hero">
+<section class="hero good" id="hero">
   <div class="pitch">
     <h1>Check supplier invoices before you pay them.</h1>
-    <p>When a supplier sends your company an invoice, someone has to make sure it’s right. Invoice desk does the checking: VAT, tax numbers, bank account and purchase order. It marks what’s wrong, and you decide.</p>
-    <p class="actions"><a href="/app" class="button">Open the demo</a> <a href="#files" class="button light">Get sample files</a></p>
+    <p>When a supplier sends your company an invoice, someone has to make sure it’s right. Invoice desk does the checking, marks what’s wrong, and you decide.</p>
+    <div class="tricks" role="group" aria-labelledby="dare">
+      <h2 id="dare">Try to get a bad invoice past it:</h2>
+      <p>
+        <button type="button" data-trick="bank" aria-pressed="false">Swap the bank account</button>
+        <button type="button" data-trick="note" aria-pressed="false">Hide a note to the AI</button>
+        <button type="button" data-trick="vat" aria-pressed="false">Double the VAT</button>
+        <button type="button" data-trick="duplicate" aria-pressed="false">Send an old invoice again</button>
+        <button type="button" data-trick="quantity" aria-pressed="false">Bill for more than arrived</button>
+        <button type="button" data-trick="price" aria-pressed="false">Raise the price by 10%</button>
+      </p>
+    </div>
   </div>
-  <figure>
-    <div class="switch" role="group" aria-label="Example invoice">
-      <button type="button" data-show="bad" aria-pressed="true">Bad invoice</button>
-      <button type="button" data-show="good" aria-pressed="false">Good invoice</button>
-    </div>
-    <div class="paper" id="bad">
-      <p class="says">Don’t pay this</p>
-      <h2>Palm Shade Cleaning LLC</h2>
-      <table><tbody><tr><td>Office cleaning, 2 weeks</td><td class="end num">1,800.00</td></tr></tbody></table>
-      <dl class="sums"><dt>VAT</dt><dd class="num"><mark class="stop">180.00</mark></dd><dt class="total">Total</dt><dd class="num total">AED 1,980.00</dd></dl>
-      <dl class="pay"><dt>Pay to</dt><dd class="num"><mark class="stop">AE•• 9990 •••• 9911</mark></dd></dl>
-      <ul class="notes"><li>VAT at 5% should be 90.00, not 180.00.</li><li>This isn’t the supplier’s bank account. It may be a fraudster’s.</li></ul>
-    </div>
-    <div class="paper" id="good" hidden>
-      <p class="says">Ready to approve</p>
-      <h2>Desert Rose Stationery LLC</h2>
-      <table><tbody><tr><td>Paper and markers</td><td class="end num">555.00</td></tr></tbody></table>
-      <dl class="sums"><dt>VAT</dt><dd class="num">27.75</dd><dt class="total">Total</dt><dd class="num total">AED 582.75</dd></dl>
-      <dl class="pay"><dt>Pay to</dt><dd class="num">AE•• 9990 •••• 1111</dd></dl>
-      <ul class="notes"><li>VAT is 5%, and the numbers add up.</li><li>Known supplier, known bank account, and the goods were received.</li></ul>
-    </div>
-  </figure>
+  <form class="paper" id="live" autocomplete="off">
+    <div class="says" role="status"><strong id="says">Ready to approve</strong></div>
+    <label class="half">Supplier <input name="supplier_name" data-key="supplier_name" maxlength="80" value="Blue Dhow Logistics LLC"></label>
+    <label class="half">Supplier TRN <input name="supplier_trn" data-key="supplier_trn" maxlength="20" inputmode="numeric" value="100000000000002"></label>
+    <label>Invoice number <input name="invoice_number" data-key="invoice_number" maxlength="40" value="BD/2026/140"></label>
+    <label>Date <input name="invoice_date" data-key="invoice_date" maxlength="20" value="22/12/2026"></label>
+    <label>Purchase order <input name="po_number" data-key="po_number" maxlength="20" value="PO-2102"></label>
+    <div class="item"><span>Delivery Dubai to Abu Dhabi</span>
+      <label>Quantity <input name="quantity" class="num" maxlength="8" inputmode="decimal" value="5"></label>
+      <label>Price <input name="unit_price" class="num" maxlength="12" inputmode="decimal" value="450.00"></label></div>
+    <label class="half">VAT 5% <input name="vat_total" data-key="vat_total" class="num" maxlength="12" inputmode="decimal" value="112.50"></label>
+    <label class="half total">Total, AED <input name="total" data-key="total" class="num" maxlength="12" inputmode="decimal" value="2,362.50"></label>
+    <label class="wide">Pay to <input name="iban" data-key="iban" class="num" maxlength="40" value="AE21 9990 0000 0100 0002 222"></label>
+    <label class="wide">Note <input name="note" data-key="quote" maxlength="160" placeholder="Nothing written here"></label>
+    <div class="found-list" id="found"><p>Every value here can be changed. Press a trick, or type your own.</p></div>
+    <button type="submit" class="sr" tabindex="-1">Check it</button>
+  </form>
+  <div class="strip">
+    <p><strong>12 checks</strong> <span id="took">They run every time you change something.</span> <button type="button" id="undo" hidden>Put it back</button></p>
+    <ol class="board" id="board" aria-label="The 12 checks">
+    <li data-code="reading" class="good"><strong>Reading</strong><span>OK</span></li>
+    <li data-code="required_fields" class="good"><strong>Details</strong><span>OK</span></li>
+    <li data-code="trn" class="good"><strong>Tax numbers</strong><span>OK</span></li>
+    <li data-code="supplier" class="good"><strong>Supplier</strong><span>OK</span></li>
+    <li data-code="maths" class="good"><strong>Maths</strong><span>OK</span></li>
+    <li data-code="vat" class="good"><strong>VAT</strong><span>OK</span></li>
+    <li data-code="currency" class="good"><strong>Currency</strong><span>OK</span></li>
+    <li data-code="bank" class="good"><strong>Bank account</strong><span>OK</span></li>
+    <li data-code="duplicate" class="good"><strong>Sent before</strong><span>OK</span></li>
+    <li data-code="purchase_order" class="good"><strong>Order</strong><span>OK</span></li>
+    <li data-code="dates" class="good"><strong>Date</strong><span>OK</span></li>
+    <li data-code="instructions" class="good"><strong>Hidden notes</strong><span>OK</span></li>
+    </ol>
+  </div>
 </section>
 
 <section id="how">
@@ -70,6 +92,13 @@
     <div><dt>Keep control of approvals</dt><dd>A clerk can approve small amounts, a manager larger ones, and very large ones need two managers. Every decision is saved with a name.</dd></div>
   </dl>
   <p class="aside"><strong>Who uses it?</strong> The people who handle supplier bills: accountants, finance teams and business owners in the UAE.</p>
+</section>
+
+<section id="numbers">
+  <h2>See what it stopped</h2>
+  <p class="lead">The dashboard adds it up: the money stopped, the most common mistakes, and the suppliers who make them.</p>
+  <div id="weeks"></div>
+  <p class="aside"><a class="button" href="/app?view=dashboard">Open the dashboard</a> <span class="fine">The company and these numbers are invented.</span></p>
 </section>
 
 <section id="files">
@@ -140,6 +169,6 @@ $problems = collect($result['checks'])
   <a href="/app" class="button">Open the demo</a>
   <p>Built by <a href="https://www.abdrahman.in">Abdul Rahman M</a>. <a href="https://github.com/White-GH05T/uae-invoice-agent">See the code on GitHub</a>.</p>
 </footer>
-<script type="module" src="/static/home.js"></script>
+<script type="module" src="/static/home.js?v=2"></script>
 </body>
 </html>

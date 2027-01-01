@@ -127,11 +127,13 @@ class Store:
         return found
 
     def context(self, except_id: str | None = None, today: date | None = None) -> Context:
-        ctx = Context(self.company()["trn"], self.vendors(), self.orders(), self.past(except_id))
+        return Context(
+            self.company()["trn"], self.vendors(), self.orders(), self.past(except_id), today or self.today()
+        )
+
+    def today(self) -> date:
         fixed = self._all("SELECT value FROM settings WHERE key = 'today'")
-        if today or fixed:
-            ctx.today = today or date.fromisoformat(fixed[0]["value"])
-        return ctx
+        return date.fromisoformat(fixed[0]["value"]) if fixed else date.today()
 
     # ---------- invoices ----------
     def add_invoice(self, *, filename: str, kind: str, document: str, invoice: Invoice, **parts: str) -> str:
