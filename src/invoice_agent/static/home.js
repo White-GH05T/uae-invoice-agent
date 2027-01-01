@@ -1,4 +1,4 @@
-// The good and bad example at the top of the homepage.
+// The good and bad example at the top of the homepage, and the copy button.
 const hero = document.querySelector('#hero');
 for (const button of hero.querySelectorAll('[data-show]')) {
   button.addEventListener('click', () => {
@@ -9,3 +9,14 @@ for (const button of hero.querySelectorAll('[data-show]')) {
     hero.classList.toggle('stop', show === 'bad');
   });
 }
+
+const copy = document.querySelector('#copy');
+copy.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(document.querySelector('#snippet').textContent);
+    copy.textContent = 'Copied';
+  } catch {
+    copy.textContent = 'Select the code to copy it';
+  }
+  setTimeout(() => { copy.textContent = 'Copy'; }, 2000);
+});

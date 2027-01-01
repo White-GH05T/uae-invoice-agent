@@ -15,7 +15,7 @@
 <body>
 <header class="top">
   <a href="/" class="brand">Invoice desk</a>
-  <nav aria-label="Main"><a href="#how">How it works</a><a href="#uses">Uses</a><a href="#files">Sample files</a></nav>
+  <nav aria-label="Main"><a href="#how">How it works</a><a href="#uses">Uses</a><a href="#files">Sample files</a><a href="#website">Your website</a></nav>
   <a href="/app" class="button small">Open the demo</a>
 </header>
 
@@ -89,6 +89,41 @@
       <p class="actions"><a class="button" href="/static/samples/bad-invoice.pdf" download>Download PDF</a> <a class="button light" href="/app?try=bad">Check it now</a></p>
     </article>
   </div>
+</section>
+
+<section id="website">
+  <h2>Use it on your own website</h2>
+  <p class="lead">It runs as a separate app next to your website. You can use it in two ways.</p>
+  <div class="ways">
+    <div>
+      <h3>Give your finance team a page</h3>
+      <p>Run it on your own server, at an address like invoices.yourcompany.com, and link to it from your admin panel. Each person signs in with their own token.</p>
+      <h3>Connect it to your system</h3>
+      <p>Your website sends the invoice file and gets the answer back. Here it is in Laravel; any language that can send a file works the same way. Keep the token on your server, never in the page.</p>
+    </div>
+    <figure class="code">
+      <figcaption>Laravel <button type="button" id="copy">Copy</button></figcaption>
+      <pre tabindex="0"><code id="snippet">$file = $request-&gt;file('invoice');
+
+$result = Http::withToken(config('services.invoices.token'))
+    -&gt;attach('file', $file-&gt;get(), $file-&gt;getClientOriginalName())
+    -&gt;post(config('services.invoices.url').'/api/invoices')
+    -&gt;throw()
+    -&gt;json();
+
+$result['route']; // ready, review or blocked
+
+$problems = collect($result['checks'])
+    -&gt;where('level', '!=', 'pass'); // title and detail</code></pre>
+    </figure>
+  </div>
+  <dl class="uses">
+    <div><dt>Where it fits</dt><dd>Accounting and ERP systems where staff upload bills. Supplier portals, where suppliers see their own mistakes straight away. Purchase systems that compare the bill with the order.</dd></div>
+    <div><dt>Where it doesn’t</dt><dd>Company websites, blogs and online shops. They don’t receive supplier invoices.</dd></div>
+    <div><dt>What you need</dt><dd>A server that runs Docker, a list of your suppliers and orders, and an Anthropic API key if your invoices are messy or come as pictures.</dd></div>
+    <div><dt>What’s missing today</dt><dd>Suppliers and orders are loaded once, when the app first starts. Your website can’t add new ones later yet.</dd></div>
+  </dl>
+  <p class="aside"><a href="https://github.com/White-GH05T/uae-invoice-agent#run-it-for-real-people">See the setup steps on GitHub</a></p>
 </section>
 
 <section id="questions">

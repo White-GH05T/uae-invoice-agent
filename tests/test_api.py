@@ -85,6 +85,15 @@ def test_the_token_decides_the_name(real):
     assert done["status"] == "approved" and done["decisions"][0]["who"] == "Ali"
 
 
+def test_another_system_can_use_the_api_as_the_homepage_shows(real):
+    reply = send(real, "bank account changed", {"Authorization": f"Bearer {CLERK_TOKEN}"})
+    assert reply.status_code == 201
+    result = reply.json()
+    problems = [c for c in result["checks"] if c["level"] != "pass"]
+    assert result["route"] == "blocked"
+    assert [c["title"] for c in problems] == ["The bank account has changed"] and problems[0]["detail"]
+
+
 def test_it_will_not_start_without_a_choice(monkeypatch):
     monkeypatch.delenv("REVIEWERS", raising=False)
     with pytest.raises(RuntimeError, match="REVIEWERS"):
