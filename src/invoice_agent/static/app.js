@@ -29,6 +29,14 @@ async function api(path, options = {}) {
   }
   if (reply.status === 401) { await signIn(); return api(path, options); }
   if (reply.status === 204) return null;
+  if (reply.status === 413) throw new Error('The file is too large.');
+  if (reply.status === 404 && config.demo && path.startsWith('/invoices/')) {
+    // the demo keeps invoices in memory only, so a server restart clears them
+    empty();
+    await refresh();
+    notice('The demo restarted and its invoices were cleared. Add one again.');
+    throw new Error('');
+  }
   const body = await reply.json().catch(() => ({}));
   if (!reply.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Something went wrong. Try again.');
   return body;
@@ -71,7 +79,7 @@ async function refresh() {
 }
 
 async function open(id) {
-  try { show(await api(`/invoices/${id}`)); await refresh(); } catch (err) { notice(err.message); }
+  try { show(await api(`/invoices/${id}`)); await refresh(); notice(''); } catch (err) { if (err.message) notice(err.message); }
 }
 
 const sheet = (...children) => el('section', { class: 'sheet' }, ...children);
@@ -182,6 +190,7 @@ config = await (await fetch('/api/config')).json();
 const offline = config.model === 'offline';
 $('#mode').textContent = `${config.demo ? 'Demo with an invented company. ' : ''}${offline ? 'Offline mode: fixed rules, no AI model.' : `AI model: ${config.model}.`}`;
 if (config.demo) {
+  $('#upload span').textContent = 'PDF, XML or text. This is a public demo, so use invented invoices only.';
   $('#acting').hidden = $('#reset').hidden = $('#samples').hidden = false;
   $('#reviewer').append(...config.reviewers.map(r => el('option', { value: r.name }, `${r.name}, ${r.role}`)));
   const samples = await api('/samples');

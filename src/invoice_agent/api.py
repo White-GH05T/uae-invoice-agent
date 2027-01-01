@@ -168,6 +168,7 @@ def create_app(*, demo: bool | None = None, model: Model | None = None, store: S
 
     @app.post("/api/invoices/{invoice_id}/approve")
     def approve_invoice(invoice_id: str, body: Decision, db: StoreDep, who: Who) -> dict[str, Any]:
+        load(db, invoice_id)  # 404 when it doesn't exist
         try:
             approve(db, invoice_id, who, body.note)
         except NotAllowed as err:
@@ -176,6 +177,7 @@ def create_app(*, demo: bool | None = None, model: Model | None = None, store: S
 
     @app.post("/api/invoices/{invoice_id}/reject")
     def reject_invoice(invoice_id: str, body: Decision, db: StoreDep, who: Who) -> dict[str, Any]:
+        load(db, invoice_id)  # 404 when it doesn't exist
         try:
             reject(db, invoice_id, who, body.note)
         except NotAllowed as err:

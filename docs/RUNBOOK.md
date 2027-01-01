@@ -41,6 +41,10 @@ Make a token with `python -c "import secrets; print(secrets.token_urlsafe(32))"`
 3. Add the invoice to `evals/invoices.jsonl` with the right answer, and see the evaluation fail.
 4. Fix it, see it pass, and release.
 
+## The public demo
+
+`app.py` and `vercel.json` run the demo on Vercel: import the repo and press Deploy, no settings needed. It always runs offline, and each visitor's invoices stay in memory until the server restarts. Don't use Vercel for real invoices with this version: SQLite needs a disk that stays.
+
 ## Costs
 
 Every invoice shows its tokens and cost. The prices are in `PRICES` in `llm.py`; when a model isn't listed there, the cost says "unknown" instead of zero. XML invoices that pass every check cost nothing.

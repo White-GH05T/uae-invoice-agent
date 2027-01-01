@@ -93,7 +93,24 @@ def test_chat_explains_the_open_invoice(demo):
     assert "don't add up" in ask(demo, "What is wrong with this invoice?", invoice_id=invoice)
 
 
+def test_deciding_on_a_missing_invoice_is_not_found(demo):
+    for action in ("approve", "reject"):
+        reply = demo.post(f"/api/invoices/INV-gone/{action}", json={"note": "This one is gone"})
+        assert reply.status_code == 404
+
+
 def test_security_headers(demo):
     reply = demo.get("/")
     assert "default-src 'self'" in reply.headers["Content-Security-Policy"]
     assert reply.headers["X-Content-Type-Options"] == "nosniff"
+
+
+def test_the_public_demo_never_uses_a_paid_model(monkeypatch):
+    """The file Vercel runs, with a key set by mistake."""
+    import runpy
+    from pathlib import Path
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "set-by-mistake")
+    monkeypatch.setenv("INVOICE_AGENT_MODEL", "claude-sonnet-5-6")
+    app = runpy.run_path(str(Path(__file__).resolve().parent.parent / "app.py"))["app"]
+    assert TestClient(app).get("/api/config").json()["model"] == "offline"
